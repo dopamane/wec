@@ -21,9 +21,9 @@ main = do
   r' <- either fail return . wec t p c =<< maybe BS.getContents BS.readFile iM
   case oM of
     Nothing | s -> print r'
-            | otherwise -> BS.putStr $ runPut $ putRap r'
+            | otherwise -> either fail (BS.putStr . runPut) $ putRap r'
     Just o  | s -> writeFile o $ show r'
-            | otherwise -> BS.writeFile o $ runPut $ putRap r'
+            | otherwise -> either fail (BS.writeFile o . runPut) $ putRap r'
 
 prefs' :: ParserPrefs
 prefs' = prefs $ showHelpOnError <> showHelpOnEmpty
@@ -47,15 +47,17 @@ wec t p c i
     r <- case runGetOrFail getRap i of
       Left  (_, _, e) -> Left $ "getRap: " ++ e
       Right (_, _, a) -> Right a
-    rs <- one "wave" [rs | Stanza "RIFF" "WAVE" rs <- r]
+    rs <- case r of
+      Stanza "RIFF" "WAVE" rs -> Right rs
+      _ -> Left "malformed RIFF WAVE file"
     (fmt, sr) <- join $ one "fmt" [(,) fmt <$> readSampleRate bs | fmt@(Verse "fmt " bs) <- rs]
     let n = round $ fromIntegral sr * t
     samples <- one "data" [runGet (many getInt16le) bs | Verse "data" bs <- rs]
     let n' = length samples + n * c
     when (fromIntegral n' > (maxBound :: Word32)) $ Left $ "echo sample count too large: " ++ show n'
     let samples' = take n' $ echo n c (1 - p / 100) $ map norm samples
-    return [Stanza "RIFF" "WAVE"
-           [fmt, Verse "data" $ runPut $ foldMap (putInt16le . denorm) samples']]
+    return $ Stanza "RIFF" "WAVE"
+      [fmt, Verse "data" $ runPut $ foldMap (putInt16le . denorm) samples']
 
 readSampleRate :: ByteString -> Either String Word32
 readSampleRate bs =
