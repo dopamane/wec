@@ -37,6 +37,7 @@ executable wec
     bytestring,
     optparse-applicative,
     rap,
+    wav,
     wec
 
 test-suite test
