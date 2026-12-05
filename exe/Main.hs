@@ -41,7 +41,7 @@ wec t p c i
   | c < 0 = Left $ "echo count must be non-negative: " ++ show c
   | otherwise = do
     w <- case runGetOrFail getRap i of
-      Left  (_, _, e) -> Left $ "getRap: " ++ e
+      Left  (_, _, e) -> Left $ "wec: getRap: " ++ e
       Right (_, _, r) -> toWav r
     (fmt, samples) <- case w of
       Wav [Fmt fmt, Aud samples] -> Right (fmt, samples)
