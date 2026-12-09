@@ -8,7 +8,6 @@ import qualified Data.ByteString.Lazy as BS
 import Data.Rap
 import Data.Version
 import Data.Wav
-import Data.Word
 import Options.Applicative
 import Paths_wec
 import Sound.Echo
@@ -43,13 +42,10 @@ wec t p c i
     w <- case runGetOrFail getRap i of
       Left  (_, _, e) -> Left $ "wec: getRap: " ++ e
       Right (_, _, r) -> toWav r
-    (fmt, samples) <- case w of
-      Wav [Fmt fmt, Aud samples] -> Right (fmt, samples)
+    case w of
+      Wav [fmt@(PCM _ sr _), Aud io] ->
+        let n = round $ fromIntegral sr * t
+            n' = length io + n * c
+            io' = echo n c (1 - p / 100) io
+        in fmap runPut $ putRap <=< toRap $ Wav [fmt, Aud $ take n' io']
       _ -> Left "wec: malformed wav file"
-    let n = round $ fromIntegral (sampRate fmt) * t
-        n' = length samples + n * c
-    when (fromIntegral n' > (maxBound :: Word32)) $
-      Left $ "wec: echo sample count too large: " ++ show n'
-    let samples' = take n' $ echo n c (1 - p / 100) samples
-    r' <- toRap $ Wav [Fmt fmt, Aud samples']
-    runPut <$> putRap r'
