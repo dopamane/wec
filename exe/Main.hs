@@ -25,13 +25,13 @@ prefs' = prefs $ showHelpOnError <> showHelpOnEmpty
 
 parser :: Parser (Double, Double, Int, Maybe FilePath, Maybe FilePath)
 parser = (,,,,)
-  <$> option auto (short 't' <> metavar "DBL" <> help "delay seconds")
-  <*> option auto (short 'p' <> metavar "DBL" <> help "decay percent")
-  <*> option auto (short 'c' <> metavar "INT" <> help "count")
+  <$> option auto (short 't' <> metavar "DBL" <> value 1.5 <> showDefault <> help "delay seconds")
+  <*> option auto (short 'p' <> metavar "DBL" <> value 75 <> showDefault <> help "decay percent")
+  <*> option auto (short 'c' <> metavar "INT" <> value 2 <> showDefault <> help "count")
   <*> optional (strOption $ short 'i' <> metavar "FILE" <> completer (bashCompleter "file")
-      <> help "input wav file otherwise STDIN")
+      <> help "wav file otherwise STDIN")
   <*> optional (strOption $ short 'o' <> metavar "FILE" <> completer (bashCompleter "file")
-      <> help "output wav file otherwise STDOUT")
+      <> help "wav file otherwise STDOUT")
 
 wec :: Double -> Double -> Int -> ByteString -> Either String ByteString
 wec t p c i
